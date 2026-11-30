@@ -4,6 +4,7 @@ defmodule EnrouteHaye.Trips do
   import Ecto.Query
 
   alias EnrouteHaye.Accounts.Scope
+  alias EnrouteHaye.Authorization
   alias EnrouteHaye.Repo
   alias EnrouteHaye.Schema.{Accommodation, Food}
 
@@ -48,11 +49,11 @@ defmodule EnrouteHaye.Trips do
     cond do
       user_id && guest_hash ->
         case Repo.one(
-         from t in Trip,
-                where:
-                  t.guest_token_hash == ^guest_hash and
-                    is_nil(t.user_id)
-            ) do
+               from t in Trip,
+                 where:
+                   t.guest_token_hash == ^guest_hash and
+                     is_nil(t.user_id)
+             ) do
           %Trip{} = trip ->
             trip
             |> Ecto.Changeset.change(user_id: user_id, guest_token_hash: nil)
@@ -67,11 +68,11 @@ defmodule EnrouteHaye.Trips do
 
       guest_hash ->
         case Repo.one(
-          from t in Trip,
-            where:
-              t.guest_token_hash == ^guest_hash and
-                is_nil(t.user_id)
-        )do
+               from t in Trip,
+                 where:
+                   t.guest_token_hash == ^guest_hash and
+                     is_nil(t.user_id)
+             ) do
           %Trip{} = trip -> {:ok, trip}
           nil -> create_draft(nil, guest_token, attrs)
         end
@@ -106,11 +107,18 @@ defmodule EnrouteHaye.Trips do
 
   def list_trips(scope, filters \\ %{})
 
-  def list_trips(%Scope{user: %{}}, filters) do
+  def list_trips(%Scope{user: %{id: user_id}} = scope, filters) do
     status = filters[:status] || filters["status"]
     search = filters[:search] || filters["search"] || ""
 
-    Trip
+    query =
+      if Authorization.can?(scope, :access, :trips) do
+        Trip
+      else
+        from(t in Trip, where: t.user_id == ^user_id)
+      end
+
+    query
     |> maybe_status(status)
     |> maybe_search(search)
     |> order_by([t], desc: t.updated_at)

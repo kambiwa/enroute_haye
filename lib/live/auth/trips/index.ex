@@ -67,8 +67,8 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
       |> put_end_date()
 
     changeset =
-      socket.assigns.trip
-      |> TripsAdmin.change_trip(attrs)
+      socket.assigns.current_scope
+      |> TripsAdmin.change_trip(socket.assigns.trip, attrs)
       |> Map.put(:action, :validate)
 
     {:noreply,
@@ -78,7 +78,11 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
   end
 
   def handle_event("save", %{"trip" => attrs}, socket) do
-    case TripsAdmin.update_trip(socket.assigns.trip, put_end_date(attrs)) do
+    case TripsAdmin.update_trip(
+           socket.assigns.current_scope,
+           socket.assigns.trip,
+           put_end_date(attrs)
+         ) do
       {:ok, trip} ->
         {:noreply,
          socket
@@ -120,7 +124,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
   end
 
   defp load_trip(socket, id) do
-    trip = TripsAdmin.get_trip!(id)
+    trip = TripsAdmin.get_trip!(socket.assigns.current_scope, id)
 
     socket
     |> assign(:trip, trip)
@@ -132,7 +136,10 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
     socket
     |> assign(:mode, :edit)
-    |> assign(:form, to_form(TripsAdmin.change_trip(trip), as: :trip))
+    |> assign(
+      :form,
+      to_form(TripsAdmin.change_trip(socket.assigns.current_scope, trip), as: :trip)
+    )
     |> assign_district_options(trip.starting_province, trip.destination_province)
   end
 
@@ -173,6 +180,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
     data =
       TripsAdmin.list_trips(
+        socket.assigns.current_scope,
         Pagination.create_table_params(socket, socket.assigns.params),
         filters
       )
@@ -248,6 +256,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
             <h1 style="font-size: 1.1rem; font-weight: 700; color: #1a1a1a; margin-bottom: 0.2rem;">
               Trips
             </h1>
+
             <p style="font-size: 0.82rem; color: #9ca3af;">
               Trips planned by visitors, including saved drafts.
             </p>
@@ -265,7 +274,6 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
             <.icon name="hero-funnel" class="size-4" /> Filter
           </button>
         </div>
-
         <%!-- ══ FILTER PANEL ══ --%>
         <%= if @filter_expanded do %>
           <div style="background: #fff; border: 1px solid #E8E2D9;
@@ -274,6 +282,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
                       text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem;">
               Filters
             </p>
+
             <.form for={%{}} as={:filter} phx-change="filter">
               <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
                 <div style="display: flex; flex-direction: column; gap: 0.35rem;">
@@ -305,7 +314,6 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
             </.form>
           </div>
         <% end %>
-
         <%!-- ══ TABLE CARD ══ --%>
         <div style="background: #fff; border: 1px solid #E8E2D9; border-radius: 0.75rem; overflow: hidden;">
           <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #E8E2D9;">
@@ -316,9 +324,11 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
             <:col :let={trip} label="Title" icon="hero-map" cell_icon>
               <span style="color: #374151; font-weight: 600;">{trip.title || "Untitled"}</span>
             </:col>
+
             <:col :let={trip} label="Traveller" icon="hero-user">
               <span style="color: #6b7280;">{trip.traveller_name || "—"}</span>
             </:col>
+
             <:col :let={trip} label="Route" icon="hero-arrows-right-left">
               <span style="color: #6b7280;">
                 {place(trip.starting_district, trip.starting_province)} → {place(
@@ -327,22 +337,25 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
                 )}
               </span>
             </:col>
+
             <:col :let={trip} label="Dates" icon="hero-calendar-days">
               <span style="color: #6b7280;">{date_range(trip)}</span>
             </:col>
+
             <:col :let={trip} label="Travellers" icon="hero-user-group" align="center">
               <span style="color: #6b7280;">{trip.traveller_count || "—"}</span>
             </:col>
+
             <:col :let={trip} label="Timing" icon="hero-clock">
               <% {label, color} = timing(trip) %>
               <span style={"display: inline-flex; align-items: center; gap: 0.35rem;
                             padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.72rem;
                             font-weight: 600; color: #{color}; background: #{color}14;"}>
                 <span style={"width: 0.4rem; height: 0.4rem; border-radius: 999px; background: #{color};"}>
-                </span>
-                {label}
+                </span> {label}
               </span>
             </:col>
+
             <:action :let={trip}>
               <div style="display: inline-flex; gap: 0.4rem;">
                 <button phx-click="view_trip" phx-value-id={trip.id} style={row_btn_style()}>
@@ -370,7 +383,6 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
             />
           </div>
         </div>
-
         <%!-- ══ MODAL ══ --%>
         <%= if @trip && @mode do %>
           <.modal id={"trip-modal-#{@trip.id}"} show on_cancel={JS.push("close")}>
@@ -404,28 +416,35 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
         title={@trip.title || "Untitled trip"}
         subtitle={@trip.description || "Trip details as planned by the visitor."}
       />
-
       <div style="padding: 1.25rem 1.25rem 0; display: flex; flex-direction: column; gap: 1.4rem;">
         <div>
           <.section_label>Trip info</.section_label>
+
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
             <.detail label="Traveller">{@trip.traveller_name || "—"}</.detail>
+
             <.detail label="Travellers">{@trip.traveller_count || "—"}</.detail>
+
             <.detail label="Target budget">{money(@trip.budget_estimate)}</.detail>
+
             <.detail label="Transport">{transport_modes(@trip.transport_segments)}</.detail>
           </div>
         </div>
 
         <div>
           <.section_label>Route & schedule</.section_label>
+
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
             <.detail label="Starting from">
               {place(@trip.starting_district, @trip.starting_province)}
             </.detail>
+
             <.detail label="Destination">
               {place(@trip.destination_district, @trip.destination_province)}
             </.detail>
+
             <.detail label="Dates">{date_range(@trip)}</.detail>
+
             <.detail label="Duration">
               {if @trip.duration_days, do: "#{@trip.duration_days} days", else: "—"}
             </.detail>
@@ -434,10 +453,12 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
         <div>
           <.section_label>Selections</.section_label>
+
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
             <.detail label="Ceremony / event">
               {if @trip.selected_event, do: @trip.selected_event.title, else: "Not selected"}
             </.detail>
+
             <.detail label="Accommodation">
               {case List.first(@trip.accommodation_selections) do
                 nil ->
@@ -447,12 +468,14 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
                   "#{sel.accommodation.name} (#{format_date(sel.check_in)} – #{format_date(sel.check_out)})"
               end}
             </.detail>
+
             <.detail label="Food">
               {case @trip.food_selections do
                 [] -> "None selected"
                 sels -> Enum.map_join(sels, ", ", & &1.food.name)
               end}
             </.detail>
+
             <.detail label="Music">
               {case @trip.audio_selections do
                 [] -> "None selected"
@@ -464,6 +487,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
         <div>
           <.section_label>Destinations ({length(@trip.trip_stops)})</.section_label>
+
           <%= if @trip.trip_stops == [] do %>
             <p style="font-size: 0.82rem; color: #9ca3af;">No destinations selected.</p>
           <% else %>
@@ -471,9 +495,9 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
               <%= for stop <- @trip.trip_stops do %>
                 <li style="font-size: 0.82rem; color: #374151;">
                   <strong>{stop.site.name}</strong>
-                  <span style="color: #9ca3af;"> · Day {stop.day_number || "—"}</span>
+                  <span style="color: #9ca3af;">{" · Day "}{stop.day_number || "—"}</span>
                   <%= if stop.notes && stop.notes != "" do %>
-                    <span style="color: #6b7280;"> — {stop.notes}</span>
+                    <span style="color: #6b7280;">{" — "}{stop.notes}</span>
                   <% end %>
                 </li>
               <% end %>
@@ -484,15 +508,18 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
         <%= if @budget do %>
           <div>
             <.section_label>Estimated cost · {@budget.currency}</.section_label>
+
             <div style="background: #FAF8F5; border: 1px solid #E8E2D9; border-radius: 0.6rem; padding: 0.9rem 1rem;">
               <p style="font-size: 1.1rem; font-weight: 700; color: #8B1A1A;">
                 {money(@budget.known_total)}
               </p>
+
               <p style="font-size: 0.75rem; color: #6b7280; margin-top: 0.2rem;">
                 {if @budget.total_complete?,
                   do: "Includes all selected priced items.",
-                  else: "Incomplete: some prices or selections are unavailable."}
-                · Per traveller: {money(@budget.per_traveller)}
+                  else: "Incomplete: some prices or selections are unavailable."} · Per traveller: {money(
+                  @budget.per_traveller
+                )}
               </p>
             </div>
           </div>
@@ -524,7 +551,6 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
         title="Edit Trip"
         subtitle="Update the trip details. Destinations and selections are managed by the visitor."
       />
-
       <div style="padding: 1.25rem 1.25rem 0; display: flex; flex-direction: column; gap: 1.4rem;">
         <div>
           <.section_label>Trip info</.section_label>
@@ -540,6 +566,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
               max="100"
             />
           </div>
+
           <.input
             field={@form[:budget_estimate]}
             type="number"
@@ -551,6 +578,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
         <div>
           <.section_label>Route</.section_label>
+
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
             <.input
               field={@form[:starting_province]}
@@ -585,6 +613,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
 
         <div>
           <.section_label>Schedule</.section_label>
+
           <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
             <.input field={@form[:start_date]} type="date" label="Start Date" />
             <.input
@@ -595,6 +624,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
               max="365"
             />
           </div>
+
           <p style="font-size: 0.75rem; color: #6b7280;">
             End date: <strong>{end_date_hint(@form)}</strong>
           </p>
@@ -602,9 +632,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
       </div>
 
       <.modal_footer>
-        <button type="button" phx-click="cancel_edit" style={secondary_btn_style()}>
-          Cancel
-        </button>
+        <button type="button" phx-click="cancel_edit" style={secondary_btn_style()}>Cancel</button>
         <button type="submit" phx-disable-with="Saving..." style={primary_btn_style()}>
           <.icon name="hero-check" class="size-4" /> Save Changes
         </button>
@@ -628,8 +656,10 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
                   background: rgba(255,255,255,0.15); color: #fff; flex-shrink: 0;">
         <.icon name={@icon} class="size-5" />
       </div>
+
       <div style="min-width: 0;">
         <h2 style="font-size: 1rem; font-weight: 700; color: #fff;">{@title}</h2>
+
         <%= if @subtitle do %>
           <p style="font-size: 0.78rem; color: rgba(255,255,255,0.8); margin-top: 0.1rem;
                     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -675,6 +705,7 @@ defmodule EnrouteHayeWeb.Auth.Trips.Index do
       <p style="font-size: 0.7rem; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.06em;">
         {@label}
       </p>
+
       <p style="font-size: 0.82rem; color: #374151; margin-top: 0.15rem;">
         {render_slot(@inner_block)}
       </p>

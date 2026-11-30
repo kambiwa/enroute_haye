@@ -165,7 +165,7 @@ hash = fn password -> Bcrypt.hash_pwd_salt(password) end
           country: "Zambia",
           bio: "Platform administrator.",
           job_id: job_dev,
-          role: "admin"
+          role: "ADMINISTRATOR"
         },
         %{
           email: "manager@enroutehaye.com",
@@ -175,7 +175,7 @@ hash = fn password -> Bcrypt.hash_pwd_salt(password) end
           country: "Zambia",
           bio: "Operations manager.",
           job_id: job_manager,
-          role: "manager"
+          role: "TRIP_MANAGER"
         },
         %{
           email: "traveler@enroutehaye.com",
@@ -185,7 +185,7 @@ hash = fn password -> Bcrypt.hash_pwd_salt(password) end
           country: "Zambia",
           bio: "Loves exploring new places.",
           job_id: nil,
-          role: "user"
+          role: "REGISTERED_USER"
         },
         %{
           email: "guide@enroutehaye.com",
@@ -195,7 +195,7 @@ hash = fn password -> Bcrypt.hash_pwd_salt(password) end
           country: "Zambia",
           bio: "Experienced local guide.",
           job_id: job_guide,
-          role: "user"
+          role: "REGISTERED_USER"
         }
       ],
       utc_ts

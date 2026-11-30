@@ -6,7 +6,9 @@ defmodule EnrouteHaye.Trips.Admin do
 
   import Ecto.Query, warn: false
 
+  alias EnrouteHaye.Authorization
   alias EnrouteHaye.Repo
+  alias EnrouteHaye.Accounts.Scope
   alias EnrouteHaye.Trips.Trip
 
   # Must cover everything BudgetCalculator.calculate/1 reads. Keep this in sync
@@ -21,24 +23,42 @@ defmodule EnrouteHaye.Trips.Admin do
     audio_selections: :audio
   ]
 
-  def list_trips(pagination_params, filters) do
-    Trip
-    |> search(filters[:search_filter])
-    |> timing(filters[:timing_filter])
-    |> order_by([t], desc: t.updated_at)
-    # Keep this the same as the paginate call in CxtSite.list_sites/2 so the
-    # PaginationComponent gets the same shape back.
-    |> Repo.paginate(pagination_params)
+  def list_trips(%Scope{} = scope, pagination_params, filters) do
+    if Authorization.can?(scope, :access, :trips) do
+      Trip
+      |> search(filters[:search_filter])
+      |> timing(filters[:timing_filter])
+      |> order_by([t], desc: t.updated_at)
+      # Keep this the same as the paginate call in CxtSite.list_sites/2 so the
+      # PaginationComponent gets the same shape back.
+      |> Repo.paginate(pagination_params)
+    else
+      {:error, :unauthorized}
+    end
   end
 
-  def get_trip!(id), do: Trip |> Repo.get!(id) |> Repo.preload(@preloads)
+  def get_trip!(%Scope{} = scope, id) do
+    if Authorization.can?(scope, :access, :trips) do
+      Trip |> Repo.get!(id) |> Repo.preload(@preloads)
+    else
+      raise Ecto.NoResultsError, queryable: Trip
+    end
+  end
 
-  def change_trip(%Trip{} = trip, attrs \\ %{}), do: Trip.changeset(trip, attrs)
+  def change_trip(%Scope{} = scope, %Trip{} = trip, attrs \\ %{}) do
+    if Authorization.can?(scope, :manage, :trips),
+      do: Trip.changeset(trip, attrs),
+      else: {:error, :unauthorized}
+  end
 
-  def update_trip(%Trip{} = trip, attrs) do
-    trip
-    |> Trip.changeset(attrs)
-    |> Repo.update()
+  def update_trip(%Scope{} = scope, %Trip{} = trip, attrs) do
+    if Authorization.can?(scope, :manage, :trips) do
+      trip
+      |> Trip.changeset(attrs)
+      |> Repo.update()
+    else
+      {:error, :unauthorized}
+    end
   end
 
   defp search(query, search) when search in [nil, ""], do: query

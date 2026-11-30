@@ -6,6 +6,7 @@ defmodule EnrouteHayeWeb.UserAuth do
 
   alias EnrouteHaye.Accounts
   alias EnrouteHaye.Accounts.Scope
+  alias EnrouteHaye.Authorization
 
   # Make the remember me cookie valid for 14 days. This should match
   # the session validity setting in UserToken.
@@ -230,6 +231,29 @@ defmodule EnrouteHayeWeb.UserAuth do
     end
   end
 
+  def on_mount(:require_admin_permission, _params, session, socket) do
+    socket = mount_current_scope(socket, session)
+
+    if Authorization.can_access_view?(socket.assigns.current_scope, socket.view) do
+      socket =
+        socket
+        |> Phoenix.LiveView.attach_hook(
+          :refresh_admin_scope,
+          :handle_event,
+          fn _event, _params, socket -> authorize_admin_request(socket, session) end
+        )
+        |> Phoenix.LiveView.attach_hook(
+          :refresh_admin_scope_on_params,
+          :handle_params,
+          fn _params, _url, socket -> authorize_admin_request(socket, session) end
+        )
+
+      {:cont, socket}
+    else
+      {:halt, unauthorized_admin_redirect(socket)}
+    end
+  end
+
   def on_mount(:require_sudo_mode, _params, session, socket) do
     socket = mount_current_scope(socket, session)
 
@@ -256,13 +280,52 @@ defmodule EnrouteHayeWeb.UserAuth do
     end)
   end
 
-  @doc "Returns the path to redirect to after log in."
-  # Send authenticated users to the dashboard after signing in.
-  def signed_in_path(%Plug.Conn{assigns: %{current_scope: %Scope{user: %Accounts.User{}}}}) do
-    ~p"/admin/dashboard"
+  defp authorize_admin_request(socket, session) do
+    with token when is_binary(token) <- session["user_token"],
+         {%Accounts.User{} = user, _inserted_at} <- Accounts.get_user_by_session_token(token) do
+      scope = Scope.for_user(user)
+      socket = Phoenix.Component.assign(socket, :current_scope, scope)
+
+      if Authorization.can_access_view?(scope, socket.view) do
+        {:cont, socket}
+      else
+        {:halt, unauthorized_admin_redirect(socket)}
+      end
+    else
+      _ ->
+        socket =
+          socket
+          |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+          |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")
+
+        {:halt, socket}
+    end
   end
 
-  def signed_in_path(_), do: ~p"/admin/dashboard"
+  defp unauthorized_admin_redirect(socket) do
+    socket
+    |> Phoenix.LiveView.put_flash(:error, "You are not authorized to access this page.")
+    |> Phoenix.LiveView.redirect(to: ~p"/")
+  end
+
+  @doc "Returns the path to redirect to after log in."
+  def signed_in_path(%{assigns: %{current_scope: %Scope{user: %Accounts.User{}} = scope}}) do
+    cond do
+      Authorization.can_access_view?(scope, EnrouteHayeWeb.Auth.Admin.Dashboard) ->
+        ~p"/admin/dashboard"
+
+      Authorization.can_access_view?(scope, EnrouteHayeWeb.Auth.Trips.Index) ->
+        ~p"/admin/trips"
+
+      Authorization.can_access_view?(scope, EnrouteHayeWeb.Auth.Sites.Index) ->
+        ~p"/admin/sites"
+
+      true ->
+        ~p"/journey"
+    end
+  end
+
+  def signed_in_path(_), do: ~p"/journey"
 
   @doc """
   Plug for routes that require the user to be authenticated.

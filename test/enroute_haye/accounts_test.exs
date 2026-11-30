@@ -2,9 +2,11 @@ defmodule EnrouteHaye.AccountsTest do
   use EnrouteHaye.DataCase
 
   alias EnrouteHaye.Accounts
+  alias EnrouteHaye.Repo
 
   import EnrouteHaye.AccountsFixtures
   alias EnrouteHaye.Accounts.{User, UserToken}
+  alias EnrouteHaye.Accounts.Scope
 
   describe "get_user_by_email/1" do
     test "does not return the user if the email does not exist" do
@@ -84,6 +86,57 @@ defmodule EnrouteHaye.AccountsTest do
       assert is_nil(user.hashed_password)
       assert is_nil(user.confirmed_at)
       assert is_nil(user.password)
+    end
+
+    test "always assigns the registered role, ignoring submitted role values" do
+      {:ok, user} =
+        Accounts.register_user(%{
+          email: unique_user_email(),
+          role: "SUPER_ADMIN"
+        })
+
+      assert user.role == "REGISTERED_USER"
+    end
+  end
+
+  describe "assign_role/3" do
+    test "only Super Admins can assign approved roles to other users" do
+      super_admin = user_fixture()
+      target = user_fixture()
+      super_scope = Scope.for_user(set_role(super_admin, "SUPER_ADMIN"))
+      admin_scope = Scope.for_user(set_role(user_fixture(), "ADMINISTRATOR"))
+      content_scope = Scope.for_user(set_role(user_fixture(), "CONTENT_MANAGER"))
+      trip_scope = Scope.for_user(set_role(user_fixture(), "TRIP_MANAGER"))
+
+      assert {:ok, %{role: "CONTENT_MANAGER"}} =
+               Accounts.assign_role(super_scope, target.id, "CONTENT_MANAGER")
+
+      assert {:error, :unauthorized} =
+               Accounts.assign_role(admin_scope, target.id, "SUPER_ADMIN")
+
+      assert {:error, :unauthorized} =
+               Accounts.assign_role(content_scope, target.id, "SUPER_ADMIN")
+
+      assert {:error, :unauthorized} =
+               Accounts.assign_role(trip_scope, target.id, "SUPER_ADMIN")
+
+      assert {:error, :unauthorized} =
+               Accounts.assign_role(Scope.for_user(target), target.id, "SUPER_ADMIN")
+
+      assert {:error, changeset} = Accounts.assign_role(super_scope, target.id, "root")
+      assert %{role: [_]} = errors_on(changeset)
+    end
+
+    test "initial Super Admin bootstrap is one-time and requires an existing confirmed account" do
+      user = user_fixture()
+      assert {:ok, %{role: "SUPER_ADMIN"}} = Accounts.bootstrap_super_admin(user.email)
+      assert {:error, :already_initialized} = Accounts.bootstrap_super_admin(user.email)
+    end
+
+    test "bootstrap rejects unconfirmed accounts" do
+      user = unconfirmed_user_fixture()
+      assert {:error, :not_found} = Accounts.bootstrap_super_admin(user.email)
+      assert Repo.get!(User, user.id).role == "REGISTERED_USER"
     end
   end
 
@@ -393,5 +446,9 @@ defmodule EnrouteHaye.AccountsTest do
     test "does not include password" do
       refute inspect(%User{password: "123456"}) =~ "password: \"123456\""
     end
+  end
+
+  defp set_role(user, role) do
+    user |> User.role_changeset(%{role: role}) |> Repo.update!()
   end
 end

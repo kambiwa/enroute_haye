@@ -6,7 +6,8 @@ defmodule EnrouteHaye.Accounts do
   import Ecto.Query, warn: false
   alias EnrouteHaye.Repo
 
-  alias EnrouteHaye.Accounts.{User, UserToken, UserNotifier}
+  alias EnrouteHaye.Accounts.{Scope, User, UserToken, UserNotifier}
+  alias EnrouteHaye.Authorization
 
   def list_users(table_params \\ %{}, filters \\ %{}) do
     page = EnrouteHayeWeb.Pagination.param_value(table_params, "page", 1)
@@ -37,6 +38,7 @@ defmodule EnrouteHaye.Accounts do
   end
 
   def get_user!(id), do: Repo.get!(User, id)
+  def get_user(id), do: Repo.get(User, id)
 
   def change_user(%User{} = user, attrs \\ %{}), do: User.admin_changeset(user, attrs)
 
@@ -50,6 +52,46 @@ defmodule EnrouteHaye.Accounts do
     user
     |> User.admin_changeset(attrs)
     |> Repo.update()
+  end
+
+  def assign_role(%Scope{user: %User{} = actor}, user_id, role) do
+    with true <- Authorization.can_manage_roles?(actor),
+         {:ok, id} <- parse_user_id(user_id),
+         false <- id == actor.id,
+         %User{} = user <- Repo.get(User, id) do
+      user
+      |> User.role_changeset(%{role: role})
+      |> Repo.update()
+    else
+      false -> {:error, :unauthorized}
+      nil -> {:error, :not_found}
+      {:error, _} = error -> error
+    end
+  end
+
+  def assign_role(_scope, _user_id, _role), do: {:error, :unauthorized}
+
+  def bootstrap_super_admin(email) when is_binary(email) do
+    Repo.transact(fn ->
+      users = Repo.all(from user in User, lock: "FOR UPDATE")
+
+      cond do
+        Enum.any?(users, &(&1.role == "SUPER_ADMIN")) ->
+          {:error, :already_initialized}
+
+        user =
+            Enum.find(users, fn user ->
+              user.confirmed_at &&
+                  String.downcase(user.email) == String.downcase(String.trim(email))
+            end) ->
+          user
+          |> User.role_changeset(%{role: "SUPER_ADMIN"})
+          |> Repo.update()
+
+        true ->
+          {:error, :not_found}
+      end
+    end)
   end
 
   def get_user_by_magic_link_token(token) do
@@ -234,4 +276,15 @@ defmodule EnrouteHaye.Accounts do
   end
 
   defp apply_order(query, _), do: order_by(query, [f], desc: f.id)
+
+  defp parse_user_id(id) when is_integer(id) and id > 0, do: {:ok, id}
+
+  defp parse_user_id(id) when is_binary(id) do
+    case Integer.parse(id) do
+      {value, ""} when value > 0 -> {:ok, value}
+      _ -> {:error, :invalid_id}
+    end
+  end
+
+  defp parse_user_id(_), do: {:error, :invalid_id}
 end
