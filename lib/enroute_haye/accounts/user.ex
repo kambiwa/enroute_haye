@@ -2,13 +2,14 @@ defmodule EnrouteHaye.Accounts.User do
   use Ecto.Schema
   import Ecto.Changeset
 
+  alias EnrouteHaye.Authorization
+
   schema "users" do
     field :name, :string
     field :email, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
-
-    # belongs_to :role, EnrouteHaye.User.Role
+    field :role, :string, default: "REGISTERED_USER"
     belongs_to :job, EnrouteHaye.Schema.Job
     has_many :trips, EnrouteHaye.Trips.Trip
 
@@ -30,6 +31,7 @@ defmodule EnrouteHaye.Accounts.User do
     |> validate_email()
     |> validate_password_if_present()
     |> unique_constraint(:email)
+    |> put_change(:role, Authorization.default_role())
 
     # remove unless you truly want job_id unique per user:
     # |> unsafe_validate_unique(:job_id, EnrouteHaye.Repo)
@@ -75,6 +77,14 @@ defmodule EnrouteHaye.Accounts.User do
     |> validate_required([:email])
     |> validate_email()
     |> unique_constraint(:email)
+  end
+
+  def role_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:role])
+    |> validate_required([:role])
+    |> validate_inclusion(:role, Authorization.roles())
+    |> check_constraint(:role, name: :users_role_allowed)
   end
 
   ## ======================

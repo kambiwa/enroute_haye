@@ -25,7 +25,7 @@ defmodule EnrouteHayeWeb.UserAuthTest do
       conn = UserAuth.log_in_user(conn, user)
       assert token = get_session(conn, :user_token)
       assert get_session(conn, :live_socket_id) == "users_sessions:#{Base.url_encode64(token)}"
-      assert redirected_to(conn) == ~p"/admin/dashboard"
+      assert redirected_to(conn) == ~p"/journey"
       assert Accounts.get_user_by_session_token(token)
     end
 
@@ -74,13 +74,27 @@ defmodule EnrouteHayeWeb.UserAuthTest do
       assert max_age == @remember_me_cookie_max_age
     end
 
-    test "redirects to dashboard when user is already logged in", %{conn: conn, user: user} do
+    test "redirects registered users to their trip planner when already logged in", %{
+      conn: conn,
+      user: user
+    } do
       conn =
         conn
         |> assign(:current_scope, Scope.for_user(user))
         |> UserAuth.log_in_user(user)
 
-      assert redirected_to(conn) == ~p"/admin/dashboard"
+      assert redirected_to(conn) == ~p"/journey"
+    end
+
+    test "redirects managers to their permitted administration modules", %{conn: conn} do
+      trip_manager = %EnrouteHaye.Accounts.User{role: "TRIP_MANAGER"}
+      content_manager = %EnrouteHaye.Accounts.User{role: "CONTENT_MANAGER"}
+
+      trip_conn = assign(conn, :current_scope, Scope.for_user(trip_manager))
+      content_conn = assign(conn, :current_scope, Scope.for_user(content_manager))
+
+      assert UserAuth.signed_in_path(trip_conn) == ~p"/admin/trips"
+      assert UserAuth.signed_in_path(content_conn) == ~p"/admin/sites"
     end
 
     test "writes a cookie if remember_me was set in previous session", %{conn: conn, user: user} do

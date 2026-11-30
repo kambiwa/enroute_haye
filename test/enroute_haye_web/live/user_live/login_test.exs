@@ -28,7 +28,7 @@ defmodule EnrouteHayeWeb.UserLive.LoginTest do
 
       conn = submit_form(form, conn)
 
-      assert redirected_to(conn) == ~p"/admin/dashboard"
+      assert redirected_to(conn) == ~p"/journey"
     end
 
     test "redirects to login page with a flash error if credentials are invalid", %{

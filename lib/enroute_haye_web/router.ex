@@ -29,8 +29,6 @@ defmodule EnrouteHayeWeb.Router do
     live "/mize", Unauth.Mize, :index
     live "/ncwala", Unauth.Ncwala, :index
     live "/bemba", Unauth.Bemba, :index
-    live "/audio", Auth.Audio.Index, :index
-    live "/uploads", Auth.Uploads.Audio, :index
   end
 
   # Other scopes may use custom stacks.
@@ -61,12 +59,16 @@ defmodule EnrouteHayeWeb.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     live_session :require_authenticated_user,
-      on_mount: [{EnrouteHayeWeb.UserAuth, :require_authenticated}] do
+      on_mount: [
+        {EnrouteHayeWeb.UserAuth, :require_authenticated},
+        {EnrouteHayeWeb.UserAuth, :require_admin_permission}
+      ] do
       live "/admin/dashboard", Auth.Admin.Dashboard, :index
 
       live "/admin/users", Auth.Admin.Users, :index
       live "/admin/department", Auth.Admin.Departments, :index
       live "/admin/jobs", Auth.Admin.Jobs, :index
+      live "/uploads", Auth.Uploads.Audio, :index
 
       live "/admin/accomodations", Auth.Accommodations.Index, :index
 
@@ -98,7 +100,10 @@ defmodule EnrouteHayeWeb.Router do
       live "/admin/roads", Auth.Road.Index, :index
       live "/admin/roads/new", Auth.Road.Index, :new
       live "/admin/roads/:id/edit", Auth.Road.Index, :edit
+    end
 
+    live_session :account_settings,
+      on_mount: [{EnrouteHayeWeb.UserAuth, :require_authenticated}] do
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end
@@ -111,6 +116,7 @@ defmodule EnrouteHayeWeb.Router do
 
     live_session :current_user,
       on_mount: [{EnrouteHayeWeb.UserAuth, :mount_current_scope}] do
+      live "/audio", Auth.Audio.Index, :index
       live "/journey", Unauth.Journey, :index
       live "/journey/:trip_id", Unauth.Journey, :index
       live "/users/register", UserLive.Registration, :new
