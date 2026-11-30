@@ -146,21 +146,43 @@ defmodule EnrouteHayeWeb.Layouts do
   slot :inner_block, required: true
 
   def admin_app(assigns) do
+    page = assigns.current_page
+
+    assigns =
+      assign(assigns,
+        users_active: page in [:users, :roles, :department, :jobs, :page_access],
+        content_active: page in [:sites, :events, :foods, :audio, :media],
+        trips_active: page in [:trips, :roads],
+        accommodation_active: page in [:accommodations, :bookings, :reviews],
+        system_active: page in [:settings]
+      )
+
     ~H"""
-    <div class="drawer lg:drawer-open min-h-screen">
+    <div class="drawer lg:drawer-open min-h-screen eh-drawer">
       <input id="admin-sidebar" type="checkbox" class="drawer-toggle" />
 
-      <div class="drawer-content flex flex-col">
+      <div class="drawer-content flex flex-col min-w-0">
         <%!-- TOP BAR --%>
         <header style="position: sticky; top: 0; z-index: 30; display: flex; align-items: center; height: 64px; padding: 0 1.5rem; background: #ffffff; border-bottom: 1px solid #E8E2D9; box-shadow: 0 1px 4px rgba(0,0,0,0.06);">
+          <%!-- Mobile: opens the drawer --%>
           <label
             for="admin-sidebar"
-            class="lg:hidden"
+            class="eh-topbar-btn inline-flex lg:hidden"
             aria-label="Open sidebar"
-            style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-right: 0.75rem; border-radius: 0.5rem; cursor: pointer; border: 1px solid #E8E2D9; color: #8B1A1A;"
           >
             <.icon name="hero-bars-3" class="size-5" />
           </label>
+
+          <%!-- Desktop: collapses / expands the sidebar --%>
+          <button
+            type="button"
+            class="eh-topbar-btn hidden lg:inline-flex"
+            aria-label="Toggle sidebar"
+            title="Collapse / expand sidebar"
+            onclick="window.toggleAdminSidebar && window.toggleAdminSidebar()"
+          >
+            <.icon name="hero-bars-3-bottom-left" class="size-5 eh-topbar-collapse-icon" />
+          </button>
 
           <div style="flex: 1;">
             <h1 style="font-size: 0.95rem; font-weight: 600; color: #1a1a1a; letter-spacing: 0.01em;">
@@ -195,11 +217,7 @@ defmodule EnrouteHayeWeb.Layouts do
                   <p style="font-size: 0.82rem; font-weight: 600; color: #1a1a1a;">Admin</p>
                   <p style="font-size: 0.68rem; color: #9ca3af;">Administrator</p>
                 </div>
-                <.icon
-                  name="hero-chevron-down"
-                  class="size-3.5 hidden sm:block"
-                  style="color: #9ca3af;"
-                />
+                <.icon name="hero-chevron-down" class="size-3.5 hidden sm:block text-gray-400" />
               </label>
               <ul
                 tabindex="0"
@@ -242,151 +260,110 @@ defmodule EnrouteHayeWeb.Layouts do
       <%!-- SIDEBAR --%>
       <div class="drawer-side" style="z-index: 40;">
         <label for="admin-sidebar" aria-label="close sidebar" class="drawer-overlay"></label>
-        <aside style="min-height: 100%; width: 256px; background: #ffffff; border-right: 1px solid #E8E2D9; display: flex; flex-direction: column;">
-          <div style="height: 64px; padding: 0 1.25rem; display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid #E8E2D9; flex-shrink: 0;">
-            <div style="width: 32px; height: 32px; border-radius: 0.5rem; background: #8B1A1A; color: #fff; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-              ♛
-            </div>
-            <div>
-              <p style="color: #8B1A1A; font-weight: 700; font-size: 0.82rem; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2;">
-                Enroute Home
-              </p>
-              <p style="color: #9ca3af; font-size: 0.65rem; letter-spacing: 0.06em;">Admin Portal</p>
-            </div>
-          </div>
 
-          <nav style="flex: 1; padding: 1.25rem 0.75rem; overflow-y: auto;">
-            <.sidebar_group label="Overview" />
+        <aside class="eh-sidebar" aria-label="Admin navigation">
+          <%!-- BRAND --%>
+          <a href={~p"/admin/dashboard"} class="eh-sb-brand">
+            <span class="eh-sb-mark">♛</span>
+            <span class="eh-sb-brand-text">
+              <span class="eh-sb-brand-name">Enroute Home</span>
+              <span class="eh-sb-brand-sub">Admin Portal</span>
+            </span>
+          </a>
+
+          <nav class="eh-sb-nav">
             <.sidebar_link
               href={~p"/admin/dashboard"}
               icon="hero-squares-2x2"
               label="Dashboard"
               active={@current_page == :dashboard}
             />
-            <%!-- USER MANAGEMENT — expandable group --%>
-            <% um_active? = @current_page in [:users, :roles, :department, :jobs, :page_access]
-            um_color = if um_active?, do: "#8B1A1A", else: "#4b5563"
-            um_bg = if um_active?, do: "#FBEAEA", else: "transparent" %>
-            <details open={um_active?} style="margin-bottom: 0.15rem;">
-              <summary
-                style={"display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; border-radius: 0.5rem; font-size: 0.82rem; font-weight: 500; cursor: pointer; list-style: none; color: #{um_color}; background: #{um_bg}; transition: background 0.15s, color 0.15s;"}
-                onmouseover="this.style.background='#F9F7F4'"
-                onmouseout={"this.style.background='#{um_bg}'"}
-              >
-                <.icon name="hero-users" class="size-4" style="flex-shrink: 0;" />
-                <span style="flex: 1;">Users Management</span>
-                <.icon
-                  name="hero-chevron-down"
-                  class="size-3.5"
-                  style="flex-shrink: 0; color: #9ca3af; transition: transform 0.15s;"
-                />
-              </summary>
 
-              <div style="padding: 0.2rem 0 0.2rem 1.9rem; display: flex; flex-direction: column; gap: 0.1rem;">
-                <.sidebar_sublink
-                  href={~p"/admin/users"}
-                  label="Users"
-                  active={@current_page == :users}
-                />
-                <.sidebar_sublink
-                  href={~p"/admin/department"}
-                  label="Department"
-                  active={@current_page == :department}
-                />
-                <.sidebar_sublink href={~p"/admin/jobs"} label="Jobs" active={@current_page == :jobs} />
-              </div>
-            </details>
+            <div class="eh-sb-divider" role="presentation"></div>
 
-            <.sidebar_group label="Content" />
-            <.sidebar_link
-              href={~p"/admin/sites"}
-              icon="hero-map-pin"
-              label="Sites"
-              active={@current_page == :sites}
-            />
-            <.sidebar_link
-              href={~p"/admin/events"}
-              icon="hero-calendar-days"
-              label="Events"
-              active={@current_page == :events}
-            />
-            <.sidebar_link
-              href={~p"/admin/foods"}
-              icon="hero-cake"
-              label="Foods"
-              active={@current_page == :foods}
-            />
-            <.sidebar_link
-              href={~p"/admin/audio"}
-              icon="hero-musical-note"
-              label="Audio"
-              active={@current_page == :audio}
-            />
-            <.sidebar_link
-              href={~p"/admin/media"}
-              icon="hero-photo"
-              label="Media"
-              active={@current_page == :media}
-            />
+            <.sidebar_dropdown
+              id="sb-users"
+              icon="hero-users"
+              label="Users Management"
+              active={@users_active}
+            >
+              <:item href={~p"/admin/users"} label="Users" active={@current_page == :users} />
+              <:item
+                href={~p"/admin/department"}
+                label="Department"
+                active={@current_page == :department}
+              />
+              <:item href={~p"/admin/jobs"} label="Jobs" active={@current_page == :jobs} />
+            </.sidebar_dropdown>
 
-            <.sidebar_group label="Trips" />
-            <.sidebar_link
-              href={~p"/admin/trips"}
-              icon="hero-map"
-              label="Trips"
-              active={@current_page == :trips}
-            />
-            <.sidebar_link
-              href={~p"/admin/roads"}
-              icon="hero-map"
-              label="Road Operators"
-              active={@current_page == :roads}
-            />
+            <.sidebar_dropdown
+              id="sb-content"
+              icon="hero-rectangle-stack"
+              label="Content"
+              active={@content_active}
+            >
+              <:item href={~p"/admin/sites"} label="Sites" active={@current_page == :sites} />
+              <:item href={~p"/admin/events"} label="Events" active={@current_page == :events} />
+              <:item href={~p"/admin/foods"} label="Foods" active={@current_page == :foods} />
+              <:item href={~p"/admin/audio"} label="Audio" active={@current_page == :audio} />
+              <:item href={~p"/admin/media"} label="Media" active={@current_page == :media} />
+            </.sidebar_dropdown>
 
-            <.sidebar_group label="Accommodation" />
-            <.sidebar_link
-              href={~p"/admin/accomodations"}
+            <.sidebar_dropdown id="sb-trips" icon="hero-map" label="Trips" active={@trips_active}>
+              <:item href={~p"/admin/trips"} label="Trips" active={@current_page == :trips} />
+              <:item
+                href={~p"/admin/roads"}
+                label="Road Operators"
+                active={@current_page == :roads}
+              />
+            </.sidebar_dropdown>
+
+            <.sidebar_dropdown
+              id="sb-accommodation"
               icon="hero-building-office-2"
-              label="Accommodations"
-              active={@current_page == :accommodations}
-            />
-            <.sidebar_link
-              href={~p"/admin/bookings"}
-              icon="hero-bookmark"
-              label="Bookings"
-              active={@current_page == :bookings}
-            />
-            <.sidebar_link
-              href={~p"/admin/reviews"}
-              icon="hero-star"
-              label="Reviews"
-              active={@current_page == :reviews}
-            />
+              label="Accommodation"
+              active={@accommodation_active}
+            >
+              <:item
+                href={~p"/admin/accomodations"}
+                label="Accommodations"
+                active={@current_page == :accommodations}
+              />
+              <:item
+                href={~p"/admin/bookings"}
+                label="Bookings"
+                active={@current_page == :bookings}
+              />
+              <:item href={~p"/admin/reviews"} label="Reviews" active={@current_page == :reviews} />
+            </.sidebar_dropdown>
 
-            <.sidebar_group label="System" />
-
-            <.sidebar_link
-              href={~p"/users/settings"}
+            <.sidebar_dropdown
+              id="sb-system"
               icon="hero-cog-6-tooth"
-              label="Settings"
-              active={@current_page == :settings}
-            />
+              label="System"
+              active={@system_active}
+            >
+              <:item
+                href={~p"/users/settings"}
+                label="Settings"
+                active={@current_page == :settings}
+              />
+            </.sidebar_dropdown>
           </nav>
 
-          <div style="padding: 0.75rem; border-top: 1px solid #E8E2D9; flex-shrink: 0;">
+          <%!-- FOOTER --%>
+          <div class="eh-sb-footer">
             <.link
               href={~p"/users/log-out"}
               method="delete"
-              style="display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 0.5rem; font-size: 0.82rem; color: #6b7280; text-decoration: none; transition: background 0.15s, color 0.15s;"
-              onmouseover="this.style.background='#fef2f2'; this.style.color='#dc2626'"
-              onmouseout="this.style.background='transparent'; this.style.color='#6b7280'"
+              class="eh-sb-link eh-sb-logout"
+              data-tip="Log out"
+              aria-label="Log out"
             >
-              <.icon name="hero-arrow-right-on-rectangle" class="size-4" />
-              <span>Log out</span>
+              <.icon name="hero-arrow-right-on-rectangle" class="size-4 shrink-0" />
+              <span class="eh-sb-label">Log out</span>
             </.link>
-            <p style="font-size: 0.65rem; color: #d1d5db; margin-top: 0.6rem; padding: 0 0.75rem;">
-              © {Date.utc_today().year} Enroute Home Digital Heritage
-            </p>
+            <p class="eh-sb-copy">© {Date.utc_today().year} Enroute Home Digital Heritage</p>
           </div>
         </aside>
       </div>
@@ -572,40 +549,8 @@ defmodule EnrouteHayeWeb.Layouts do
 
   # ───────────────────────────────────────────────
   #  ADMIN SIDEBAR SUB-COMPONENTS
+  #  Styling lives in assets/css/app.css (.eh-sb-*)
   # ───────────────────────────────────────────────
-
-  attr :href, :string, required: true
-  attr :label, :string, required: true
-  attr :active, :boolean, default: false
-
-  def sidebar_sublink(assigns) do
-    ~H"""
-    <% color = if @active, do: "#8B1A1A", else: "#6b7280"
-    bg = if @active, do: "#FBEAEA", else: "transparent"
-    fw = if @active, do: "600", else: "400" %>
-    <.link
-      navigate={@href}
-      style={"display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.75rem; border-radius: 0.5rem; font-size: 0.78rem; text-decoration: none; color: #{color}; background: #{bg}; font-weight: #{fw}; transition: background 0.15s, color 0.15s;"}
-      onmouseover="if(this.dataset.active !== 'true') this.style.background='#F9F7F4'"
-      onmouseout={"this.style.background='#{bg}'"}
-      data-active={to_string(@active)}
-    >
-      <span style="width: 4px; height: 4px; border-radius: 50%; background: currentColor; flex-shrink: 0; opacity: 0.6;">
-      </span>
-      <span>{@label}</span>
-    </.link>
-    """
-  end
-
-  attr :label, :string, required: true
-
-  defp sidebar_group(assigns) do
-    ~H"""
-    <p style="font-size: 0.62rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(139,26,26,0.45); padding: 0 0.75rem; margin: 1.25rem 0 0.35rem;">
-      {@label}
-    </p>
-    """
-  end
 
   attr :href, :string, required: true
   attr :icon, :string, required: true
@@ -614,27 +559,78 @@ defmodule EnrouteHayeWeb.Layouts do
 
   defp sidebar_link(assigns) do
     ~H"""
-    <a
-      href={@href}
-      style={sidebar_link_style(@active)}
-      onmouseover={
-        if !@active, do: "this.style.background='rgba(139,26,26,0.05)'; this.style.color='#8B1A1A'"
-      }
-      onmouseout={if !@active, do: "this.style.background='transparent'; this.style.color='#4b5563'"}
+    <.link
+      navigate={@href}
+      class={["eh-sb-link", @active && "is-active"]}
+      data-tip={@label}
+      aria-label={@label}
+      aria-current={@active && "page"}
     >
-      <.icon name={@icon} class="size-4" style="flex-shrink: 0;" />
-      <span>{@label}</span>
-    </a>
+      <.icon name={@icon} class="size-4 shrink-0" />
+      <span class="eh-sb-label">{@label}</span>
+    </.link>
     """
   end
 
-  defp sidebar_link_style(true),
-    do:
-      "display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; padding-left: calc(0.75rem - 3px); border-radius: 0.5rem; font-size: 0.82rem; font-weight: 600; color: #8B1A1A; background: rgba(139,26,26,0.08); border-left: 3px solid #8B1A1A; text-decoration: none; margin-bottom: 0.1rem;"
+  @doc """
+  Expandable sidebar group. Expanded sidebar: click to open/close inline.
+  Collapsed sidebar: hover or focus shows the items in a flyout panel.
+  """
+  attr :id, :string, required: true
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :active, :boolean, default: false
 
-  defp sidebar_link_style(false),
-    do:
-      "display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem; padding-left: calc(0.75rem - 3px); border-radius: 0.5rem; font-size: 0.82rem; color: #4b5563; background: transparent; border-left: 3px solid transparent; text-decoration: none; margin-bottom: 0.1rem; transition: background 0.15s, color 0.15s;"
+  slot :item, required: true do
+    attr :href, :string, required: true
+    attr :label, :string, required: true
+    attr :active, :boolean
+  end
+
+  def sidebar_dropdown(assigns) do
+    ~H"""
+    <div id={@id} class="eh-sb-group" data-open={@active}>
+      <button
+        type="button"
+        class={["eh-sb-link", @active && "is-active"]}
+        aria-haspopup="true"
+        aria-expanded={to_string(@active)}
+        aria-label={@label}
+        onclick="const g = this.parentElement; g.toggleAttribute('data-open'); this.setAttribute('aria-expanded', g.hasAttribute('data-open'));"
+      >
+        <.icon name={@icon} class="size-4 shrink-0" />
+        <span class="eh-sb-label">{@label}</span>
+        <.icon name="hero-chevron-down" class="size-3.5 shrink-0 eh-sb-chevron" />
+      </button>
+
+      <div class="eh-sb-sub">
+        <p class="eh-sb-sub-title">{@label}</p>
+        <.sidebar_sublink
+          :for={item <- @item}
+          href={item.href}
+          label={item.label}
+          active={item[:active] || false}
+        />
+      </div>
+    </div>
+    """
+  end
+
+  attr :href, :string, required: true
+  attr :label, :string, required: true
+  attr :active, :boolean, default: false
+
+  def sidebar_sublink(assigns) do
+    ~H"""
+    <.link
+      navigate={@href}
+      class={["eh-sb-sublink", @active && "is-active"]}
+      aria-current={@active && "page"}
+    >
+      {@label}
+    </.link>
+    """
+  end
 
   attr :href, :string, required: true
   attr :icon, :string, required: true
