@@ -27,10 +27,11 @@ defmodule EnrouteHayeWeb.Layouts do
               href={~p"/"}
               class="font-zm-display text-lg font-bold tracking-tight text-zm-ink flex items-center gap-2 flex-shrink-0"
             >
-              <span class="w-8 h-8 rounded-full bg-gradient-to-br from-zm-copper to-zm-terracotta flex items-center justify-center text-white text-sm">
-                E
-              </span>
-              Enroute Home
+              <img
+                src={~p"/images/admin/Logo.png"}
+                alt="Enroute Home Logo"
+                class="w-10 h-10 object-contain"
+              /> Enroute Home
             </a>
 
             <%!-- CENTER LINKS --%>
@@ -263,13 +264,19 @@ defmodule EnrouteHayeWeb.Layouts do
 
         <aside class="eh-sidebar" aria-label="Admin navigation">
           <%!-- BRAND --%>
-          <a href={~p"/admin/dashboard"} class="eh-sb-brand">
-            <span class="eh-sb-mark">♛</span>
-            <span class="eh-sb-brand-text">
-              <span class="eh-sb-brand-name">Enroute Home</span>
-              <span class="eh-sb-brand-sub">Admin Portal</span>
+          <.link
+            navigate={~p"/admin/dashboard"}
+            class="eh-sb-brand"
+            aria-label="Enroute Home dashboard"
+          >
+            <span class="eh-sb-brand-logo">
+              <img src={~p"/images/admin/Logo.png"} alt="Enroute Home Logo" />
             </span>
-          </a>
+            <span class="eh-sb-label eh-sb-brand-text">
+              <span class="eh-sb-brand-name">Enroute Home</span>
+              <span class="eh-sb-brand-sub">Admin Console</span>
+            </span>
+          </.link>
 
           <nav class="eh-sb-nav">
             <.sidebar_link
@@ -383,7 +390,7 @@ defmodule EnrouteHayeWeb.Layouts do
     <header class="navbar px-4 sm:px-6 lg:px-8">
       <div class="flex-1">
         <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
+          <img src={~p"/images/admin/logo.png"} width="36" />
           <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
         </a>
       </div>
