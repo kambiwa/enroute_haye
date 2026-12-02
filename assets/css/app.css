@@ -1,6 +1,3 @@
-/* See the Tailwind configuration guide for advanced usage
-   https://tailwindcss.com/docs/configuration */
-/* @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap'); */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cinzel+Decorative:wght@400;700&family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
 @import "./mize.css";
 @import "./ncwala.css";
@@ -20,6 +17,10 @@
   themes: false;
 }
 
+/* DaisyUI theme colors take literal values (not var()), so the brand hex values
+   below mirror the --brand* tokens in :root. Keep them in sync:
+   --brand #8B1A1A · --brand-dark #661111 · --brand-light #A32424 · dark-mode primary #C23535 */
+
 @plugin "../vendor/daisyui-theme" {
   name: "dark";
   default: false;
@@ -29,11 +30,12 @@
   --color-base-200: oklch(10% 0 0);
   --color-base-300: oklch(7% 0 0);
   --color-base-content: oklch(97% 0 0);
-  --color-primary: oklch(40% 0.25 27);
+  /* Lighter brand maroon so it stays legible on near-black surfaces */
+  --color-primary: #C23535;
   --color-primary-content: oklch(98% 0 0);
   --color-secondary: oklch(20% 0 0);
   --color-secondary-content: oklch(97% 0 0);
-  --color-accent: oklch(40% 0.25 27);
+  --color-accent: #C23535;
   --color-accent-content: oklch(98% 0 0);
   --color-neutral: oklch(25% 0 0);
   --color-neutral-content: oklch(97% 0 0);
@@ -43,7 +45,7 @@
   --color-success-content: oklch(98% 0.014 180.72);
   --color-warning: oklch(66% 0.179 58.318);
   --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(40% 0.25 27);
+  --color-error: #C23535;
   --color-error-content: oklch(98% 0 0);
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
@@ -64,11 +66,11 @@
   --color-base-200: oklch(97% 0 0);
   --color-base-300: oklch(93% 0 0);
   --color-base-content: oklch(8% 0 0);
-  --color-primary: oklch(40% 0.25 27);
+  --color-primary: #8B1A1A;
   --color-primary-content: oklch(100% 0 0);
   --color-secondary: oklch(12% 0 0);
   --color-secondary-content: oklch(100% 0 0);
-  --color-accent: oklch(40% 0.25 27);
+  --color-accent: #8B1A1A;
   --color-accent-content: oklch(100% 0 0);
   --color-neutral: oklch(20% 0 0);
   --color-neutral-content: oklch(98% 0 0);
@@ -78,7 +80,7 @@
   --color-success-content: oklch(98% 0.014 180.72);
   --color-warning: oklch(66% 0.179 58.318);
   --color-warning-content: oklch(98% 0.022 95.277);
-  --color-error: oklch(40% 0.25 27);
+  --color-error: #8B1A1A;
   --color-error-content: oklch(100% 0 0);
   --radius-selector: 0.25rem;
   --radius-field: 0.25rem;
@@ -106,18 +108,28 @@
    Site-wide reset, default palette, navbar, footer, and the
    upload UI. Page/theme-specific styling (Kuomboka, Ncwala,
    Bemba, etc.) lives in its own imported stylesheet.
-   Palette: White (primary) · Ceremonial Red #CC0000 · Black
+   Palette: White (primary) · Brand Maroon #8B1A1A · Black
    ============================================================= */
 
 /* ── Custom Properties ── */
 :root {
+  /* ── Brand (single source of truth — matches the admin dashboard) ── */
+  --brand:        #8B1A1A;   /* primary maroon */
+  --brand-dark:   #661111;   /* hover / pressed / table-header end */
+  --brand-light:  #A32424;   /* lighter maroon / table-header start */
+  --brand-mid:    #551111;   /* hero gradient middle */
+  --brand-ink:    #240707;   /* hero gradient start / deepest maroon */
+  --brand-glow:   #B91C1C;   /* radial glows (rgba(185,28,28,.6) on the dashboard) */
+  --brand-on-dark:#C23535;   /* maroon tuned for dark backgrounds */
+  --brand-rgb:    139, 26, 26; /* for rgba(var(--brand-rgb), .x) shadows & tints */
+
   /* Core palette */
   --white:       #FFFFFF;
   --off-white:   #F8F7F5;
   --paper:       #F2F0EB;
-  --red:         #CC0000;
-  --red-deep:    #A30000;
-  --red-light:   #E83333;
+  --red:         var(--brand);
+  --red-deep:    var(--brand-dark);
+  --red-light:   var(--brand-light);
   --black:       #0A0A0A;
   --black-soft:  #1A1A1A;
   --black-mid:   #2C2C2C;
@@ -163,7 +175,14 @@
   /* Borders */
   --border-main:    1px solid var(--gray-200);
   --border-strong:  1px solid var(--gray-300);
-  --border-accent:  1px solid rgba(204, 0, 0, 0.25);
+  --border-accent:  1px solid rgba(var(--brand-rgb), 0.25);
+}
+
+/* On dark theme, brand-red accents switch to the lighter variant for contrast */
+[data-theme=dark] {
+  --red:       var(--brand-on-dark);
+  --red-deep:  var(--brand);
+  --red-light: #D14545;
 }
 
 /* ── Reset & Base ──
@@ -294,7 +313,7 @@
 .btn-primary:hover {
   background: var(--red-deep);
   transform: scale(1.03);
-  box-shadow: 0 6px 28px rgba(204, 0, 0, 0.3);
+  box-shadow: 0 6px 28px rgba(var(--brand-rgb), 0.3);
 }
 .btn-arrow { transition: transform 0.2s; }
 .btn-primary:hover .btn-arrow { transform: translateX(4px); }
@@ -339,7 +358,7 @@
 .footer {
   background: var(--black);
   color: var(--white);
-  border-top: 3px solid var(--red);
+  border-top: 3px solid var(--brand);
   padding: 4rem 1.5rem 2rem;
 }
 .footer-grid {
@@ -371,9 +390,10 @@
   font-size: 0.9rem;
   transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
-.social-btn:hover { background: var(--red); color: var(--white); border-color: var(--red); }
+.social-btn:hover { background: var(--brand); color: var(--white); border-color: var(--brand); }
 
-.footer-heading { font-family: var(--font-display); color: var(--red); margin-bottom: 1rem; font-size: 0.9rem; letter-spacing: 0.1em; }
+/* Footer is always dark, so headings use the lighter on-dark maroon for legibility */
+.footer-heading { font-family: var(--font-display); color: var(--brand-on-dark); margin-bottom: 1rem; font-size: 0.9rem; letter-spacing: 0.1em; }
 .footer-links { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
 .footer-links a { color: var(--gray-400); font-size: 0.9rem; transition: color 0.2s; }
 .footer-links a:hover { color: var(--white); }
@@ -503,7 +523,7 @@
 }
 .drop-zone:hover, .drop-zone.drag-over {
   border-color: var(--red);
-  background: rgba(204, 0, 0, 0.02);
+  background: rgba(var(--brand-rgb), 0.03);
 }
 .drop-zone input[type="file"] {
   position: absolute; inset: 0;
@@ -620,8 +640,8 @@
   background: #fff;
   padding: 3px;
   box-shadow:
-    0 0 0 1px rgba(139, 26, 26, 0.15),
-    0 2px 6px rgba(139, 26, 26, 0.12);
+    0 0 0 1px rgba(var(--brand-rgb), 0.15),
+    0 2px 6px rgba(var(--brand-rgb), 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -650,7 +670,7 @@
 .eh-sb-brand-sub {
   font-size: 0.68rem;
   font-weight: 500;
-  color: #8B1A1A;
+  color: var(--brand);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   margin-top: 2px;

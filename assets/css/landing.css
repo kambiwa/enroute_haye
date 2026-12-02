@@ -11,6 +11,10 @@
    — even scoped under an ancestor selector — lets the OLD rule's
    unset properties (like `position: absolute`) leak through onto
    these elements. Full prefixing is the only bulletproof fix.
+
+   BRAND: `zm-copper` now resolves to the shared maroon brand token
+   (--brand, defined once in app.css :root). Glows, shadows and
+   textures use rgba(var(--brand-rgb), …) so they follow it too.
    ============================================================= */
 
 /* ── Design tokens (exposed as Tailwind utilities: bg-zm-copper, text-zm-ink, font-zm-display, etc.) ── */
@@ -19,7 +23,8 @@
   --color-zm-soft-gray:  #F6F7F9;
   --color-zm-silver:     #E7EAF0;
 
-  --color-zm-copper:     #C66A2B;
+  /* Brand maroon (was copper #C66A2B). Fallback keeps it correct if app.css tokens are missing. */
+  --color-zm-copper:     var(--brand, #8B1A1A);
   --color-zm-terracotta: #D96B4A;
   --color-zm-emerald:    #59C36A;
   --color-zm-gold:       #E3B448;
@@ -86,7 +91,7 @@
   inset: -1px;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(111, 214, 232, 0.5), rgba(198, 106, 43, 0.3));
+  background: linear-gradient(135deg, rgba(111, 214, 232, 0.5), rgba(var(--brand-rgb, 139, 26, 26), 0.3));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -105,12 +110,12 @@
   font-weight: 600;
   border-radius: 999px;
   padding: 0.85rem 1.75rem;
-  box-shadow: 0 8px 24px -8px rgba(198, 106, 43, 0.45);
+  box-shadow: 0 8px 24px -8px rgba(var(--brand-rgb, 139, 26, 26), 0.45);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
 }
 .enroute-landing .zm-btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px -8px rgba(198, 106, 43, 0.55);
+  box-shadow: 0 12px 32px -8px rgba(var(--brand-rgb, 139, 26, 26), 0.55);
 }
 
 .enroute-landing .zm-btn-secondary {
@@ -166,15 +171,15 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--color-zm-copper);
-  box-shadow: 0 0 0 0 rgba(198, 106, 43, 0.55);
+  background: rgba(34, 144, 53, 0.759);
+  box-shadow: 0 0 0 0 rgba(var(--brand-rgb, 139, 26, 26), 0.55);
   animation: zm-glow-pulse 2.6s ease-out infinite;
 }
 
 @keyframes zm-glow-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(198, 106, 43, 0.55); }
-  70%  { box-shadow: 0 0 0 26px rgba(198, 106, 43, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(198, 106, 43, 0); }
+  0%   { box-shadow: 0 0 0 0 rgba(var(--brand-rgb, 139, 26, 26), 0.55); }
+  70%  { box-shadow: 0 0 0 26px rgba(var(--brand-rgb, 139, 26, 26), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--brand-rgb, 139, 26, 26), 0); }
 }
 
 .enroute-landing .zm-mint-node {
@@ -275,7 +280,7 @@
 .enroute-landing .zm-province-card:hover,
 .enroute-landing .zm-province-card.zm-is-active {
   transform: translateY(-6px);
-  box-shadow: 0 24px 48px -20px rgba(198, 106, 43, 0.35);
+  box-shadow: 0 24px 48px -20px rgba(var(--brand-rgb, 139, 26, 26), 0.35);
 }
 .enroute-landing .zm-province-card .zm-circuit-overlay {
   position: absolute;
@@ -285,7 +290,7 @@
   pointer-events: none;
   background:
     radial-gradient(circle at 30% 20%, rgba(111, 214, 232, 0.25), transparent 55%),
-    radial-gradient(circle at 80% 80%, rgba(198, 106, 43, 0.25), transparent 55%);
+    radial-gradient(circle at 80% 80%, rgba(var(--brand-rgb, 139, 26, 26), 0.25), transparent 55%);
   mix-blend-mode: screen;
 }
 .enroute-landing .zm-province-card:hover .zm-circuit-overlay,
@@ -304,6 +309,6 @@
 /* Section texture: faint woven pattern, very low opacity */
 .enroute-landing .zm-weave-texture {
   background-image:
-    repeating-linear-gradient(45deg, rgba(198,106,43,0.045) 0px, rgba(198,106,43,0.045) 2px, transparent 2px, transparent 14px),
+    repeating-linear-gradient(45deg, rgba(var(--brand-rgb, 139, 26, 26), 0.045) 0px, rgba(var(--brand-rgb, 139, 26, 26), 0.045) 2px, transparent 2px, transparent 14px),
     repeating-linear-gradient(-45deg, rgba(89,195,106,0.04) 0px, rgba(89,195,106,0.04) 2px, transparent 2px, transparent 14px);
 }
